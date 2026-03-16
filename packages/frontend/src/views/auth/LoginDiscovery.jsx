@@ -1,126 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
 import { api } from '../../api/client';
 import { Button } from '../../components/ui/Button';
 import TextField from '../../components/ui/TextField';
-import BrandHeader from '../../components/ui/BrandHeader'; // <--- Check this path
-import MoolMantra from '../../components/ui/MoolMantra';   // <--- Check this path
+import BrandMessage from '../../components/BrandMessage';
 
 const LoginDiscovery = () => {
   const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState(1); // 1: Mobile, 2: OTP
-  const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [error, setError] = useState('');
 
-  // Timer Logic
-  useEffect(() => {
-    let interval = null;
-    if (step === 2 && timer > 0) {
-      interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
-      }, 1000);
-    } else if (timer === 0) {
-      setCanResend(true);
-      clearInterval(interval);
-    }
-    return () => clearInterval(interval);
-  }, [step, timer]);
-
-  const handleSendOTP = async () => {
+  const handleDiscovery = async (e) => {
+    e.preventDefault();
+    if (mobile.length !== 10) return; // Prevent submission if not 10 digits
     setLoading(true);
-    try {
-      // Points 1 & 9: Trigger Discovery + OTP Generation
-      await api.get(`/public/discover?mobile=${mobile}`);
-      setStep(2);
-      setTimer(60);
-      setCanResend(false);
-    } catch (err) {
-      console.error("Discovery failed");
-    } finally {
-      setLoading(false);
-    }
-  };
+    setError('');
 
-  const handleVerify = async () => {
-    setLoading(true);
     try {
-      // Points 2 & 10: Verify 123456
-      const res = await api.post('/public/verify-otp', { mobile, otp });
-      localStorage.setItem('dj_token', res.data.token);
+      const response = await api.get(`/public/discover?mobile=${mobile}`);
+      const { status } = response.data;
       
-      // Point 6: Conditional Navigation
-      if (res.data.status === 'NEW_USER') navigate('/register-store');
-      else navigate('/dashboard');
+      // Store the mobile temporarily to auto-fill the OTP or Registration page
+      localStorage.setItem('temp_dj_mobile', mobile);
+
+      if (status === 'NEW_USER') {
+        window.location.href = '/register'; 
+      } else {
+        window.location.href = '/verify-otp';
+      }
     } catch (err) {
-      alert("Invalid OTP");
+      setError(err.response?.data?.error || 'Failed to connect to server.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full w-full justify-around py-10 px-6 animate-in fade-in duration-500">
-      <BrandHeader />
+    <div className="flex flex-col h-full w-full py-6 px-6 overflow-y-auto bg-gray-50">
       
-      {step === 1 && <MoolMantra />}
+      <div className="flex justify-center mt-8 mb-10">
+        <BrandMessage />
+      </div>
 
-      <div className="w-full space-y-6">
-        {/* Step 1: Mobile Input */}
-        <TextField
-          label="MOBILE NUMBER"
-          placeholder="9999999999"
-          value={mobile}
-          disabled={step === 2}
-          onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-        />
-
-        {/* Step 2: Dynamic OTP Reveal */}
-        {step === 2 && (
-          <div className="animate-in slide-in-from-top-4 duration-500 space-y-4">
-            <TextField
-              label="ENTER OTP"
-              placeholder="000000"
-              autoComplete="one-time-code" // Point 10: Autoread
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.slice(0, 6))}
-            />
-            
-            <div className="flex justify-between items-center px-1">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                {timer > 0 ? `Resend in ${timer}s` : "Didn't get it?"}
-              </span>
-              <button
-                type="button"
-                disabled={!canResend}
-                onClick={handleSendOTP}
-                className={`text-[11px] font-black uppercase tracking-widest ${canResend ? 'dj-gold-text underline' : 'text-gray-300'}`}
-              >
-                Resend OTP
-              </button>
-            </div>
-          </div>
-        )}
+      <form onSubmit={handleDiscovery} className="space-y-6 flex-grow flex flex-col justify-end pb-8">
+        <div>
+          <TextField
+            label="MOBILE NUMBER"
+            type="tel"
+            placeholder="Enter 10-digit mobile"
+            value={mobile}
+            onChange={(e) => {
+               const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+               setMobile(val);
+               if (val.length > 0 && val.length < 10) {
+                 setError('Please enter a valid 10-digit number');
+               } else {
+                 setError(''); // Clear error when valid
+               }
+            }}
+            required
+          />
+          {error && <p className="text-red-500 text-[10px] font-bold mt-2 uppercase tracking-tighter">{error}</p>}
+        </div>
 
         <Button 
-          onClick={step === 1 ? handleSendOTP : handleVerify}
-          loading={loading}
-          disabled={step === 1 ? mobile.length < 10 : otp.length < 6}
+          type="submit" 
+          variant="primary"
+          className="w-full h-14 text-lg" 
+          disabled={loading || mobile.length !== 10}
         >
-          {step === 1 ? "Get Started" : "Verify & Login"}
+          {loading ? <div className="spinner" /> : 'Get Started'}
         </Button>
-
-        {step === 2 && (
-          <button 
-            onClick={() => { setStep(1); setOtp(''); }}
-            className="w-full text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center"
-          >
-            ← Change Mobile Number
-          </button>
-        )}
-      </div>
+      </form>
     </div>
   );
 };

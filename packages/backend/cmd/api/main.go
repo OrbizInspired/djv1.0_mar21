@@ -8,8 +8,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv" // Added godotenv package
 
 	"dealjosh-backend/internal/auth"
 	"dealjosh-backend/internal/db/generated"
@@ -21,11 +23,16 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
-	// 2. Database Connection (Cloud SQL / Local Docker)
+	// --- NEW: Load .env file ---
+	if err := godotenv.Load(); err != nil {
+		logger.Warn("No .env file found, relying on system environment variables")
+	}
+
+	// 2. Database Connection (Securely pulled from .env)
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		// Fallback for local development
-		dbURL = "postgres://postgres:postgres@localhost:5432/dealjosh?sslmode=disable"
+		logger.Error("FATAL: DATABASE_URL environment variable is not set")
+		os.Exit(1)
 	}
 
 	ctx := context.Background()
@@ -56,26 +63,26 @@ func main() {
 	// Global Middleware
 	r.Use(gin.Recovery()) // Prevent crashes from panics
 
-	// --- PUBLIC ROUTES (No Auth Needed) ---
+	// --- CORS MIDDLEWARE ---
+	config := cors.DefaultConfig()
+	config.AllowAllOrigins = true // For local dev
+	config.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+	config.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
+	r.Use(cors.New(config))
+
+	// --- PUBLIC ROUTES ---
 	public := r.Group("/public")
 	{
-		// Discovery Gate
 		public.GET("/discover", authH.DiscoverUser)
-
-		// Onboarding Data
 		public.GET("/categories", merchantH.ListCategories)
 		public.GET("/states", merchantH.ListStates)
 		public.GET("/cities", merchantH.ListCities)
-
-		// Initial Registration (De-dupe happens inside here)
 		public.POST("/merchant/register", merchantH.RegisterStore)
 	}
 
-	// --- PROTECTED ROUTES (Future JWT Auth) ---
+	// --- PROTECTED ROUTES ---
 	api := r.Group("/api/v1")
-	// api.Use(auth.Middleware()) // We will add this once OTP is working
 	{
-		// Routes for logged-in merchants
 		api.GET("/ping", func(c *gin.Context) {
 			c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
 		})

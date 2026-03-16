@@ -18,7 +18,7 @@ INSERT INTO merchants (
 ) VALUES (
     $1, $2
 )
-RETURNING id, primary_mobile, owner_name, merchant_email, created_at
+RETURNING id, primary_mobile, owner_name, merchant_email, created_at, plan_id, jwt_secret, last_login, secondary_mobile, is_onboarded
 `
 
 type CreateMerchantParams struct {
@@ -37,6 +37,11 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.OwnerName,
 		&i.MerchantEmail,
 		&i.CreatedAt,
+		&i.PlanID,
+		&i.JwtSecret,
+		&i.LastLogin,
+		&i.SecondaryMobile,
+		&i.IsOnboarded,
 	)
 	return i, err
 }
@@ -74,17 +79,18 @@ func (q *Queries) CreateStore(ctx context.Context, arg CreateStoreParams) (Store
 
 const createStoreLocation = `-- name: CreateStoreLocation :one
 INSERT INTO store_locations (
-    store_id, 
-    city_id, 
-    branch_name, 
-    lat, 
-    lng, 
-    pincode, 
-    landmark, 
-    area_locality, 
-    full_address
+    store_id,
+    city_id,
+    branch_name,
+    lat,
+    lng,
+    pincode,
+    landmark,
+    area_locality,
+    full_address,
+    is_active -- 🌟 Add this
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10 -- 🌟 Increment params to $10
 )
 RETURNING id, store_id, city_id, branch_name, lat, lng, house_no, street_name, landmark, area_locality, pincode, full_address, is_active, created_at
 `
@@ -99,6 +105,7 @@ type CreateStoreLocationParams struct {
 	Landmark     string
 	AreaLocality string
 	FullAddress  string
+	IsActive     pgtype.Bool
 }
 
 func (q *Queries) CreateStoreLocation(ctx context.Context, arg CreateStoreLocationParams) (StoreLocation, error) {
@@ -112,6 +119,7 @@ func (q *Queries) CreateStoreLocation(ctx context.Context, arg CreateStoreLocati
 		arg.Landmark,
 		arg.AreaLocality,
 		arg.FullAddress,
+		arg.IsActive,
 	)
 	var i StoreLocation
 	err := row.Scan(

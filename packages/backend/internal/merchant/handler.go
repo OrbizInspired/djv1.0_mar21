@@ -8,15 +8,17 @@ import (
 )
 
 type Handler struct {
-	db      *pgxpool.Pool
-	queries *db.Queries
-	logger  *slog.Logger
+	db        *pgxpool.Pool
+	queries   *db.Queries
+	logger    *slog.Logger
+	jwtSecret string // 🌟 Added this so we can sign tokens
 }
 
 func NewHandler(dbPool *pgxpool.Pool, queries *db.Queries, logger *slog.Logger) *Handler {
 	return &Handler{
-		db:      dbPool,
-		queries: queries,
-		logger:  logger,
+		db:        dbPool,
+		queries:   queries,
+		logger:    logger,
+		jwtSecret: "YOUR_SECRET_KEY", // Ideally loaded from os.Getenv(".env")
 	}
 }

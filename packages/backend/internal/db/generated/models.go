@@ -23,11 +23,16 @@ type City struct {
 }
 
 type Merchant struct {
-	ID            int64
-	PrimaryMobile string
-	OwnerName     string
-	MerchantEmail pgtype.Text
-	CreatedAt     pgtype.Timestamptz
+	ID              int64
+	PrimaryMobile   string
+	OwnerName       string
+	MerchantEmail   pgtype.Text
+	CreatedAt       pgtype.Timestamptz
+	PlanID          pgtype.UUID
+	JwtSecret       pgtype.UUID
+	LastLogin       pgtype.Timestamptz
+	SecondaryMobile pgtype.Text
+	IsOnboarded     pgtype.Bool
 }
 
 type MerchantStaff struct {
@@ -68,5 +73,23 @@ type StoreLocation struct {
 	Pincode      string
 	FullAddress  string
 	IsActive     pgtype.Bool
+	CreatedAt    pgtype.Timestamptz
+}
+
+type StoreMembership struct {
+	ID         pgtype.UUID
+	MerchantID pgtype.Int8
+	StoreID    pgtype.Int8
+	Role       pgtype.Text
+	IsActive   pgtype.Bool
+	CreatedAt  pgtype.Timestamptz
+}
+
+type SubscriptionPlan struct {
+	ID           pgtype.UUID
+	Name         string
+	BasePrice    pgtype.Numeric
+	CurrentPrice pgtype.Numeric
+	Features     []byte
 	CreatedAt    pgtype.Timestamptz
 }

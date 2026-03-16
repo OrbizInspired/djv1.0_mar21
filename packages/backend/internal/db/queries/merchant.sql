@@ -20,17 +20,19 @@ INSERT INTO stores (
 RETURNING *;
 
 -- name: CreateStoreLocation :one
+-- name: CreateStoreLocation :one
 INSERT INTO store_locations (
-    store_id, 
-    city_id, 
-    branch_name, 
-    lat, 
-    lng, 
-    pincode, 
-    landmark, 
-    area_locality, 
-    full_address
+    store_id,
+    city_id,
+    branch_name,
+    lat,
+    lng,
+    pincode,
+    landmark,
+    area_locality,
+    full_address,
+    is_active -- 🌟 Add this
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10 -- 🌟 Increment params to $10
 )
 RETURNING *;

@@ -14,19 +14,23 @@ const BrandMessage = ({ className = "" }) => {
         </div>
       </div>
 
-      {/* 2. Mool Mantra */}
-      <h2 className="text-base font-bold text-gray-700 tracking-tight mb-4">
-        व्यापार बढ़ाने का <span className="dj-gold-text text-xl ml-1">मूल मंत्र</span>
-      </h2>
-
-      {/* 3. Success Formula */}
-      <div className="flex flex-col items-center px-2">
-        <div className="flex items-center justify-center gap-1.5 whitespace-nowrap text-[1rem] font-extrabold">
+      {/* 2. Success Formula (Now Main Title, Reduced Size) */}
+      <div className="flex flex-col items-center px-2 mb-2">
+        <div className="flex items-center justify-center gap-1.5 whitespace-nowrap text-lg font-extrabold">
           <span className="dj-gold-text">ज्यादा Deals,</span>
           <span className="text-gray-900">ज्यादा ग्राहक,</span>
           <span className="dj-gold-text">ज्यादा मुनाफा</span>
         </div>
-        <div className="w-20 h-[2px] bg-gradient-to-r from-transparent via-[--dj-gold] to-transparent mt-3 opacity-40"></div>
+      </div>
+
+      {/* 3. Mool Mantra (Now Subtitle) */}
+      <h2 className="text-sm font-bold text-gray-500 tracking-tight mb-4">
+        व्यापार बढ़ाने का <span className="dj-gold-text ml-1">मूल मंत्र</span>
+      </h2>
+
+      {/* Divider */}
+      <div className="flex justify-center">
+        <div className="w-20 h-[2px] bg-gradient-to-r from-transparent via-[--dj-gold] to-transparent mt-1 opacity-40"></div>
       </div>
     </div>
   );

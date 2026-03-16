@@ -1,0 +1,36 @@
+# ========================
+# 1. Environment Variables (CRITICAL)
+# ========================
+.env
+.env.*
+!.env.example # Allow example files if you create them
+
+# ========================
+# 2. Frontend (Vite / React)
+# ========================
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# ========================
+# 3. Backend (Go)
+# ========================
+bin/
+vendor/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# ========================
+# 4. OS & Editor Noise
+# ========================
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# NOTE: Do NOT ignore packages/backend/internal/db/generated/
+# It is required by GitHub Actions for CI/CD builds.
