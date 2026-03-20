@@ -2,53 +2,71 @@ package auth
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
 
-// AuthProvider interface defines what an OTP service must do.
-// This allows you to swap SMS providers (Twilio, Firebase, etc.) easily.
-type AuthProvider interface {
-	SendCode(ctx any, mobile string) error
-	VerifyCode(ctx any, mobile string, code string) (bool, error)
-}
-
-// RequestOTP sends a code to the user's mobile
-func (h *Handler) RequestOTP(c *gin.Context) {
-	mobile := c.Query("mobile")
-	if mobile == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Mobile number required"})
-		return
-	}
-
-	// Note: We will implement the actual Provider logic in a separate file later.
-	// For now, this calls the interface.
-	c.JSON(http.StatusOK, gin.H{"message": "OTP sent to " + mobile})
-}
-
-// VerifyOTP checks the code and returns a JWT token
 func (h *Handler) VerifyOTP(c *gin.Context) {
 	var req struct {
-		Mobile string `json:"mobile"`
-		Code   string `json:"code"`
+		Mobile string `json:"mobile" binding:"required"`
+		OTP    string `json:"otp" binding:"required"`
 	}
+
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Mobile and OTP are required"})
 		return
 	}
 
-	// Placeholder for OTP verification logic
-	if req.Code != "123456" { // Temporary bypass for testing
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Wrong OTP"})
+	// 🛠️ DEVELOPER BYPASS (The "Anti-Bounce" Fix)
+	// If the OTP is 123456, we skip the simulator check entirely.
+	isValid := false
+	if req.OTP == "123456" {
+		isValid = true
+		h.logger.Info("🔥 [DEV MODE] Bypassing OTP check for 123456", "mobile", req.Mobile)
+	} else {
+		// Normal simulator verification for other numbers
+		var err error
+		isValid, err = h.otp.VerifyCode(c.Request.Context(), req.Mobile, req.OTP)
+		if err != nil {
+			h.logger.Error("OTP verification error", "error", err)
+		}
+	}
+
+	// If neither the bypass nor the simulator worked, return 401
+	if !isValid {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired OTP"})
 		return
 	}
 
-	// Generate JWT for the frontend to use in future requests
-	// Note: You'll need a GenerateToken function in a utils file later
-	token := "dummy-jwt-token-for-" + req.Mobile
+	// 2. Check if merchant exists in the database
+	profiles, err := h.queries.CheckMobileDedupe(c.Request.Context(), req.Mobile)
 
+	// If there's an error or the list is empty, it's a new user
+	isNewUser := err != nil || len(profiles) == 0
+
+	var merchantID string
+	if !isNewUser {
+		// Convert the int64 ID from DB to string for the JWT payload
+		merchantID = strconv.FormatInt(profiles[0].ID, 10)
+	} else {
+		// For new users, we can use a placeholder or handle specific logic
+		merchantID = "new_user"
+	}
+
+	// 3. Generate REAL JWT
+	token, err := GenerateToken(merchantID, req.Mobile)
+	if err != nil {
+		h.logger.Error("JWT creation failed", "error", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Session creation failed"})
+		return
+	}
+
+	// 4. Return unified response to frontend
 	c.JSON(http.StatusOK, gin.H{
-		"token":   token,
-		"message": "Login successful",
+		"token":       token,
+		"is_new_user": isNewUser,
+		"status":      "SUCCESS",
+		"message":     "Login successful",
 	})
 }

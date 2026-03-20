@@ -1,7 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
+
+// 🎨 Styles - The ONLY place global CSS is imported
+import '@/index.css' 
+
+// 🚀 App Shell
+import App from '@/App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

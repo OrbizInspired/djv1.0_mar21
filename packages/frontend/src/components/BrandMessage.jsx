@@ -6,8 +6,6 @@ const BrandMessage = ({ className = "" }) => {
       {/* 1. Brand Identity */}
       <div className="mb-6">
         <div className="text-4xl font-[900] tracking-tighter inline-flex items-center">
-          <span className="text-[#1a1a1a]">DEAL</span>
-          <span className="dj-gold-text">JOSH</span>
         </div>
         <div className="text-[10px] font-bold text-gray-400 tracking-[0.4em] uppercase mt-1">
           Merchant Portal

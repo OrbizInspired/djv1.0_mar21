@@ -2,16 +2,15 @@ package main
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/joho/godotenv" // Added godotenv package
+	"github.com/joho/godotenv"
 
 	"dealjosh-backend/internal/auth"
 	"dealjosh-backend/internal/db/generated"
@@ -19,91 +18,90 @@ import (
 )
 
 func main() {
-	// 1. Setup Structured Logging
+	// 1. Initialize Logger
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
 
-	// --- NEW: Load .env file ---
-	if err := godotenv.Load(); err != nil {
-		logger.Warn("No .env file found, relying on system environment variables")
-	}
+	// 2. Load .env (Optional now that we hardcode the critical bits for testing)
+	_ = godotenv.Load()
 
-	// 2. Database Connection (Securely pulled from .env)
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		logger.Error("FATAL: DATABASE_URL environment variable is not set")
-		os.Exit(1)
-	}
+	// 3. 🛡️ Bulletproof Database Connection
+	// We use raw strings here to bypass any .env parsing or encoding issues with "!"
+	dbUser := "postgres"
+	dbPass := "JoshPass2026!"
+	dbHost := "35.200.211.252"
+	dbPort := "5432"
+	dbName := "postgres"
 
-	ctx := context.Background()
-	dbPool, err := pgxpool.New(ctx, dbURL)
+	// Construct DSN manually
+	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
+		dbUser, dbPass, dbHost, dbPort, dbName)
+
+	// Configure the pool
+	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Error("Unable to connect to database", "error", err)
+		logger.Error("Failed to parse database config", "error", err)
 		os.Exit(1)
 	}
-	defer dbPool.Close()
 
-	// Ping the DB to ensure it's actually alive before starting
+	// Create connection pool
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	dbPool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		logger.Error("Failed to create pgx pool", "error", err)
+		os.Exit(1)
+	}
+
+	// 🔥 THE "10-DAY KILLER" CHECK: Ping the database before starting
 	if err := dbPool.Ping(ctx); err != nil {
-		logger.Error("Database ping failed", "error", err)
+		logger.Error("❌ DATABASE CONNECTION FAILED: Check your IP Whitelist on GCP", "error", err)
 		os.Exit(1)
 	}
-	logger.Info("Connected to PostgreSQL successfully")
+	logger.Info("✅ DATABASE CONNECTED SUCCESSFULLY")
 
-	// 3. Initialize SQLC Queries
+	// 4. Initialize Handlers
 	queries := generated.New(dbPool)
-
-	// 4. Initialize Handlers (Independent Packages)
 	authH := auth.NewHandler(dbPool, queries, logger)
 	merchantH := merchant.NewHandler(dbPool, queries, logger)
 
 	// 5. Setup Router
 	r := gin.Default()
 
-	// Global Middleware
-	r.Use(gin.Recovery()) // Prevent crashes from panics
+	// 🛡️ CORS setup
+	corsConfig := cors.DefaultConfig()
+	corsConfig.AllowAllOrigins = true
+	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
+	r.Use(cors.New(corsConfig))
 
-	// --- CORS MIDDLEWARE ---
-	config := cors.DefaultConfig()
-	config.AllowAllOrigins = true // For local dev
-	config.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
-	config.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
-	r.Use(cors.New(config))
-
-	// --- PUBLIC ROUTES ---
-	public := r.Group("/public")
+	// 🏗️ API V1 Group
+	v1 := r.Group("/api/v1")
 	{
-		public.GET("/discover", authH.DiscoverUser)
-		public.GET("/categories", merchantH.ListCategories)
-		public.GET("/states", merchantH.ListStates)
-		public.GET("/cities", merchantH.ListCities)
-		public.POST("/merchant/register", merchantH.RegisterStore)
-	}
+		// Public Auth Routes
+		v1.GET("/discover", authH.DiscoverUser)
+		v1.POST("/verify-otp", authH.VerifyOTP)
+		v1.GET("/categories", merchantH.ListCategories)
 
-	// --- PROTECTED ROUTES ---
-	api := r.Group("/api/v1")
-	{
-		api.GET("/ping", func(c *gin.Context) {
-			c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
-		})
+		// Secure Merchant Routes
+		m := v1.Group("/merchant")
+		m.Use(auth.AuthMiddleware())
+		{
+			m.POST("/register", merchantH.RegisterStore)
+			m.GET("/dashboard", func(c *gin.Context) {
+				mID, _ := c.Get("merchant_id")
+				c.JSON(200, gin.H{
+					"merchant_id": mID,
+					"status":      "verified",
+					"sales":       5400,
+				})
+			})
+		}
 	}
 
 	// 6. Start Server
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
-	logger.Info("Starting DealJosh API", "port", port)
-
-	srv := &http.Server{
-		Addr:         ":" + port,
-		Handler:      r,
-		ReadTimeout:  5 * time.Second,
-		WriteTimeout: 10 * time.Second,
-	}
-
-	if err := srv.ListenAndServe(); err != nil {
-		log.Fatal("Server forced to shutdown:", err)
+	logger.Info("🚀 Server starting on :8080")
+	if err := r.Run(":8080"); err != nil {
+		logger.Error("Server failed to start", "error", err)
+		os.Exit(1)
 	}
 }

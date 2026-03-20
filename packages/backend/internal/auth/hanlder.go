@@ -11,6 +11,7 @@ type Handler struct {
 	db      *pgxpool.Pool
 	queries *db.Queries
 	logger  *slog.Logger
+	otp     *PhoneProvider // ✅ Fixed: Added field
 }
 
 func NewHandler(dbPool *pgxpool.Pool, queries *db.Queries, logger *slog.Logger) *Handler {
@@ -18,5 +19,6 @@ func NewHandler(dbPool *pgxpool.Pool, queries *db.Queries, logger *slog.Logger) 
 		db:      dbPool,
 		queries: queries,
 		logger:  logger,
+		otp:     NewPhoneProvider(), // ✅ Fixed: Initialized
 	}
 }

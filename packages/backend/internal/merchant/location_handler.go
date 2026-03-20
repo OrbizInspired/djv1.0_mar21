@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ListStates handles GET /public/states
+// ListStates - For manual override dropdown
 func (h *Handler) ListStates(c *gin.Context) {
 	states, err := h.queries.ListStates(c.Request.Context())
 	if err != nil {
@@ -18,7 +18,7 @@ func (h *Handler) ListStates(c *gin.Context) {
 	c.JSON(http.StatusOK, states)
 }
 
-// ListCities handles GET /public/cities?state_id=X
+// ListCities - For manual override dropdown
 func (h *Handler) ListCities(c *gin.Context) {
 	stateIDStr := c.Query("state_id")
 	if stateIDStr == "" {
@@ -28,22 +28,19 @@ func (h *Handler) ListCities(c *gin.Context) {
 
 	stateID, err := strconv.ParseInt(stateIDStr, 10, 32)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid state_id format"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid state_id"})
 		return
 	}
 
 	cities, err := h.queries.ListCitiesByState(c.Request.Context(), int32(stateID))
 	if err != nil {
-		h.logger.Error("failed to fetch cities", "error", err, "state_id", stateID)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load cities"})
 		return
 	}
 
-	// Ensure empty slice instead of null for frontend consistency
 	if cities == nil {
 		c.JSON(http.StatusOK, []interface{}{})
 		return
 	}
-
 	c.JSON(http.StatusOK, cities)
 }

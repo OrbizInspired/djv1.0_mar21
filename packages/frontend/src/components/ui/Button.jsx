@@ -1,6 +1,7 @@
 import React from 'react';
 
-export const Button = ({ 
+// 1. Define the component without "export" at the start
+const Button = ({ 
   children, 
   type = 'button', 
   variant = 'primary', 
@@ -9,11 +10,10 @@ export const Button = ({
   onClick,
   className = "" 
 }) => {
-  // Centralized "Josh" Styles
   const baseStyles = "dj-btn h-14 w-full text-lg shadow-md transition-all duration-200 active:scale-[0.98]";
   
   const variants = {
-    primary: "dj-btn-primary", // Uses the Gold/Orange gradient from index.css
+    primary: "dj-btn-primary",
     outline: "border-2 border-gray-200 text-gray-600 bg-transparent",
     ghost: "text-gray-400 bg-transparent"
   };
@@ -27,7 +27,7 @@ export const Button = ({
     >
       {loading ? (
         <div className="flex items-center justify-center gap-2">
-          <div className="spinner" /> {/* From your index.css */}
+          <div className="spinner" />
           <span>Processing...</span>
         </div>
       ) : (
@@ -36,3 +36,6 @@ export const Button = ({
     </button>
   );
 };
+
+// 2. Export it as the default at the very bottom
+export default Button;

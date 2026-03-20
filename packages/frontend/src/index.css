@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
 
 /* 1. TAILWIND & FONTS */
 @tailwind base;
@@ -26,9 +26,9 @@ body {
   margin: 0;
   padding: 0;
   font-family: 'Inter', sans-serif;
-  background-color: #111827; 
+  background-color: #0f172a; /* Dark slate background to make the phone pop */
   color: var(--dj-black);
-  overflow: hidden; /* Prevent double scrollbars on desktop */
+  overflow: hidden; 
 }
 
 /* --- 4. MOBILE-FIRST SHELL --- */
@@ -48,21 +48,80 @@ body {
   max-height: 932px;
   position: relative;
   box-shadow: var(--dj-shadow);
-  border: 8px solid #1f2937;
+  border: 8px solid #1e293b;
   border-radius: 48px;
   display: flex;
   flex-direction: column;
   overflow: hidden; 
 }
 
-/* Vertical Centering: Centers the login form inside the device frame */
 main {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  /* Reduced top padding so content doesn't get pushed too far down */
   padding: 24px;
-  padding-top: 85px; /* Updated to clear the 80px header + 5px breathing room */
+  padding-top: 20px; 
+}
+
+/* --- 5. THE BRAND BUTTON (The "Dhurandhar" Look) --- */
+.dj-btn-primary {
+  width: 100%;
+  height: 3.5rem; /* h-14 */
+  background: linear-gradient(135deg, var(--dj-gold), var(--dj-orange));
+  color: white;
+  font-weight: 900;
+  font-size: 1.125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: none;
+  border-radius: 1rem;
+  cursor: pointer;
+  box-shadow: 0 10px 15px -3px rgba(242, 153, 74, 0.3);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dj-btn-primary:disabled {
+  background: #e5e7eb;
+  color: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.dj-btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* --- 6. THE INPUT STYLE --- */
+.dj-input-underline {
+  width: 100%;
+  padding: 1rem 0;
+  background-color: transparent;
+  border: none;
+  border-bottom: 2px solid #f3f4f6;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+.dj-input-underline:focus {
+  border-bottom-color: var(--dj-orange);
+}
+
+/* --- 7. BRAND ELEMENTS --- */
+.dj-gold-text {
+  background: linear-gradient(135deg, var(--dj-gold), var(--dj-orange));
+  background-clip: text; 
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--dj-gold); 
+  display: inline-block;
 }
 
 /* Mobile responsive override */
@@ -75,154 +134,4 @@ main {
     border: none;
     border-radius: 0;
   }
-}
-
-/* --- 5. BRAND HEADER (Optimized for Bag Logo) --- */
-.dj-brand-header {
-  position: absolute; 
-  top: 0;
-  width: 100%;
-  height: 80px; /* Increased to fit the bag handle and hanging tag */
-  background-color: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--dj-gray-border);
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  z-index: 1000;
-}
-
-.dj-logo-link {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  overflow: visible; 
-}
-
-.dj-brand-name {
-  font-size: 1.4rem;
-  font-weight: 900; /* Extra bold for impact */
-  letter-spacing: -0.04em;
-  color: var(--dj-black);
-  white-space: nowrap;
-  display: inline-block;
-}
-
-.dj-gold-text {
-  /* This creates the vibrant energy in the word JOSH */
-  background-image: linear-gradient(135deg, var(--dj-gold), var(--dj-orange));
-  background-clip: text;
-  color: transparent; /* Fallback for older browsers */
-  -webkit-background-clip: text; /* Keep this for Safari compatibility */
-  -webkit-text-fill-color: transparent;
-  
-  display: inline-block;
-  margin-left: 2px;
-}
-
-/* --- 6. ATOMIC UI ELEMENTS --- */
-.dj-form-group {
-  margin-bottom: 1.5rem;
-  width: 100%;
-}
-
-.dj-label {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--dj-gold);
-  margin-bottom: 0.5rem;
-  text-transform: uppercase;
-}
-
-.dj-input {
-  width: 100%;
-  padding: 14px 16px;
-  border: 1.5px solid var(--dj-gray-border);
-  border-radius: 14px;
-  font-size: 1rem;
-  transition: all 0.2s ease;
-  background: var(--dj-white);
-}
-
-.dj-input:focus {
-  outline: none;
-  border-color: var(--dj-gold);
-  box-shadow: 0 0 0 4px rgba(212, 136, 6, 0.1);
-}
-
-/* --- 7. BUTTON PACKAGE --- */
-.dj-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  border-radius: 14px;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s;
-  padding: 16px 24px;
-  width: 100%;
-}
-
-.dj-btn-primary {
-  background: linear-gradient(135deg, var(--dj-gold), var(--dj-orange));
-  color: white;
-  box-shadow: 0 4px 12px rgba(212, 136, 6, 0.3);
-}
-
-.dj-btn:active { transform: scale(0.98); }
-.dj-btn:disabled { background: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
-
-/* --- 8. ANIMATIONS --- */
-@keyframes dj-spin { to { transform: rotate(360deg); } }
-.spinner {
-  width: 20px;
-  height: 20px;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: dj-spin 0.6s linear infinite;
-}
-
-/* --- 10. BOTTOM NAVIGATION --- */
-.dj-bottom-nav {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 65px;
-  background-color: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid var(--dj-gray-border);
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 1000;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: none;
-  border: none;
-  color: #9ca3af;
-  transition: all 0.2s;
-  cursor: pointer;
-}
-
-.nav-item.active {
-  color: var(--dj-gold);
-}
-
-.nav-icon {
-  font-size: 1.25rem;
-  margin-bottom: 2px;
-}
-
-.nav-label {
-  font-size: 0.65rem;
-  font-weight: 600;
-  text-transform: uppercase;
 }
